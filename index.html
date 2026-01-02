@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizza Fraction Visualizer</title>
+    <style>
+        :root {
+            --pizza-crust: #e6a15c;
+            --pizza-cheese: #f4d03f;
+            --pizza-sauce: #c0392b;
+            --bg-color: #fdfbf7;
+            --line-color: #333;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 { color: var(--pizza-sauce); }
+
+        /* Input Section */
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: inline-block;
+            margin-bottom: 30px;
+            border: 2px solid var(--pizza-crust);
+        }
+
+        .input-group {
+            margin: 10px 0;
+            text-align: left;
+        }
+
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        
+        input {
+            padding: 8px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            width: 200px;
+            font-size: 16px;
+        }
+
+        button {
+            background-color: var(--pizza-sauce);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        button:hover { background-color: #a93226; }
+
+        /* Main Pizza Display */
+        .pizza-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .pizza-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* The SVG Pizza */
+        .pizza-svg {
+            width: 150px;
+            height: 150px;
+            transform: rotate(-90deg); /* Start from top */
+            border-radius: 50%;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .slice {
+            fill: var(--pizza-cheese);
+            stroke: var(--pizza-sauce);
+            stroke-width: 2;
+        }
+
+        /* Number Line Section */
+        .number-line-container {
+            width: 100%;
+            overflow-x: auto; /* Allow scrolling if line is long */
+            padding-bottom: 20px;
+            white-space: nowrap;
+            background: white;
+            border-radius: 10px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            padding-top: 40px;
+        }
+
+        .number-line {
+            display: inline-flex;
+            align-items: flex-end;
+            position: relative;
+            padding: 0 50px;
+            min-height: 150px;
+        }
+
+        /* The horizontal axis line */
+        .axis-line {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background-color: var(--line-color);
+            z-index: 1;
+        }
+
+        .tick-mark {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            width: 60px; /* Space between ticks */
+            position: relative;
+            z-index: 2;
+        }
+
+        .tick-line {
+            width: 2px;
+            height: 15px;
+            background-color: var(--line-color);
+            margin-bottom: 5px;
+        }
+
+        .tick-label {
+            font-size: 14px;
+            margin-bottom: 30px; /* Space for the line */
+        }
+
+        .tick-label.whole {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--pizza-sauce);
+        }
+
+        /* Mini visual above the number line */
+        .visual-fraction {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #eee;
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+        }
+
+        /* Summary Text */
+        #summary-text {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🍕 Pizza Fraction Visualizer 🍕</h1>
+    <p>Visualize how we divide pizzas among friends!</p>
+
+    <div class="controls">
+        <div class="input-group">
+            <label for="numPizzas">How many Pizzas do you have?</label>
+            <input type="number" id="numPizzas" value="1" min="1" max="10">
+        </div>
+        <div class="input-group">
+            <label for="numFriends">How many Friends (Slices)?</label>
+            <input type="number" id="numFriends" value="9" min="1" max="20">
+        </div>
+        <button onclick="generate()">Visualize It!</button>
+    </div>
+
+    <div id="summary-text"></div>
+
+    <div class="pizza-container" id="pizzaDisplay"></div>
+
+    <h3>Number Line Progression</h3>
+    <p>Scroll right to see the slices accumulate!</p>
+    <div class="number-line-container">
+        <div class="number-line" id="numberLine">
+            <div class="axis-line"></div>
+            </div>
+    </div>
+
+    <script>
+        function generate() {
+            const numPizzas = parseInt(document.getElementById('numPizzas').value);
+            const numFriends = parseInt(document.getElementById('numFriends').value); // Denominator
+            
+            const pizzaDisplay = document.getElementById('pizzaDisplay');
+            const numberLine = document.getElementById('numberLine');
+            const summaryText = document.getElementById('summary-text');
+
+            // Validation
+            if (numPizzas < 1 || numFriends < 1) {
+                alert("Please enter valid numbers (1 or more).");
+                return;
+            }
+
+            // Clear previous
+            pizzaDisplay.innerHTML = '';
+            // Reset Number line (keep axis line)
+            numberLine.innerHTML = '<div class="axis-line"></div>';
+
+            // Set Summary
+            summaryText.innerHTML = `You have <span style="color:red">${numPizzas}</span> pizza(s). Divided into <span style="color:red">${numFriends}</span> parts each.`;
+
+            // --- PART 1: Draw the Big Pizzas ---
+            for (let p = 0; p < numPizzas; p++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'pizza-wrapper';
+                
+                // Create SVG
+                const svgNS = "http://www.w3.org/2000/svg";
+                const svg = document.createElementNS(svgNS, "svg");
+                svg.setAttribute("viewBox", "0 0 100 100");
+                svg.setAttribute("class", "pizza-svg");
+
+                // Draw slices
+                for (let i = 0; i < numFriends; i++) {
+                    const slice = document.createElementNS(svgNS, "path");
+                    const startAngle = (i * 360) / numFriends;
+                    const endAngle = ((i + 1) * 360) / numFriends;
+                    
+                    // Calculate path coordinates
+                    const x1 = 50 + 48 * Math.cos(Math.PI * startAngle / 180);
+                    const y1 = 50 + 48 * Math.sin(Math.PI * startAngle / 180);
+                    const x2 = 50 + 48 * Math.cos(Math.PI * endAngle / 180);
+                    const y2 = 50 + 48 * Math.sin(Math.PI * endAngle / 180);
+
+                    // SVG Path command: Move to center, Line to edge, Arc to next edge, Close path
+                    const d = `M 50 50 L ${x1} ${y1} A 48 48 0 0 1 ${x2} ${y2} Z`;
+                    
+                    slice.setAttribute("d", d);
+                    slice.setAttribute("class", "slice");
+                    slice.setAttribute("fill", i % 2 === 0 ? "#f4d03f" : "#f7dc6f"); // Slight alternating color
+                    svg.appendChild(slice);
+                }
+
+                wrapper.appendChild(svg);
+                
+                const label = document.createElement('span');
+                label.innerText = `Pizza ${p + 1}`;
+                label.style.fontWeight = "bold";
+                label.style.marginTop = "10px";
+                wrapper.appendChild(label);
+
+                pizzaDisplay.appendChild(wrapper);
+            }
+
+            // --- PART 2: Draw the Number Line ---
+            const totalSlices = numPizzas * numFriends;
+            
+            // Loop from 0 to Total Slices to create ticks
+            for (let i = 0; i <= totalSlices; i++) {
+                const tick = document.createElement('div');
+                tick.className = 'tick-mark';
+
+                // Determine logic
+                const isWholeNumber = (i % numFriends === 0);
+                const wholeNumberVal = i / numFriends;
+                
+                // 1. Create the mini visualization (The "Slice over it")
+                const visual = document.createElement('div');
+                visual.className = 'visual-fraction';
+                
+                // Use conic-gradient to show the pie chart fill
+                // If we are at 1.5 pizzas, we want to show a full pizza + a half filled one?
+                // Or just the fraction of the current whole?
+                // Let's show the cumulative amount in the last pizza circle.
+                
+                const percentage = (i % numFriends) / numFriends * 100;
+                
+                // If it is exactly 0% but we are at a whole number > 0, it should be full
+                let gradientStr = '';
+                if (i > 0 && i % numFriends === 0) {
+                     gradientStr = `conic-gradient(var(--pizza-sauce) 100%, transparent 0)`;
+                } else if (i === 0) {
+                     gradientStr = `conic-gradient(transparent 0%, transparent 100%)`;
+                } else {
+                     gradientStr = `conic-gradient(var(--pizza-sauce) 0% ${percentage}%, #eee ${percentage}% 100%)`;
+                }
+
+                visual.style.background = gradientStr;
+                // Add a border to the visual to look like a pie
+                visual.style.borderRadius = "50%";
+                
+                // 2. The Tick Label
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'tick-label';
+                
+                if (isWholeNumber) {
+                    labelDiv.innerText = wholeNumberVal; // 0, 1, 2...
+                    labelDiv.classList.add('whole');
+                    tick.style.width = "80px"; // Give whole numbers more space
+                } else {
+                    // Display fraction: e.g., 1/9
+                    // If we are past 1 pizza, should we say 1 1/9 or 10/9? 
+                    // Let's do improper fractions (10/9) as it's easier to count slices.
+                    labelDiv.innerText = `${i}/${numFriends}`;
+                }
+
+                // 3. The vertical tick line
+                const lineDiv = document.createElement('div');
+                lineDiv.className = 'tick-line';
+                if (isWholeNumber) {
+                    lineDiv.style.height = "25px";
+                    lineDiv.style.width = "4px";
+                    lineDiv.style.background = "var(--pizza-sauce)";
+                }
+
+                // Assemble
+                tick.appendChild(visual);
+                tick.appendChild(labelDiv);
+                tick.appendChild(lineDiv);
+                
+                numberLine.appendChild(tick);
+            }
+        }
+
+        // Run once on load
+        window.onload = generate;
+    </script>
+</body>
+</html>
