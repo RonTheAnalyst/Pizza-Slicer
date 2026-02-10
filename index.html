@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RRRJ Food Hub - Fraction Party</title>
+    <title>RRRJ Food Hub - Interactive Feast</title>
     <style>
         :root {
             --brand-color: #ff6b6b;
             --brand-dark: #c92a2a;
-            --bg-color: #fff0f6;
+            --bg-color: #fff0f6; /* Important: Must match body background for 'eating' effect */
             --text-color: #333;
             --card-bg: #ffffff;
         }
@@ -20,6 +20,7 @@
             margin: 0;
             padding: 20px;
             text-align: center;
+            user-select: none; /* Prevents highlighting text while clicking fast */
         }
 
         h1 {
@@ -44,9 +45,9 @@
             border-radius: 20px;
             box-shadow: 0 8px 20px rgba(0,0,0,0.1);
             display: inline-block;
-            margin-bottom: 40px;
+            margin-bottom: 20px;
             border: 3px solid var(--brand-color);
-            max-width: 600px;
+            max-width: 700px;
             width: 100%;
         }
 
@@ -60,7 +61,7 @@
 
         .input-group {
             flex: 1;
-            min-width: 140px;
+            min-width: 120px;
             text-align: left;
         }
 
@@ -77,7 +78,12 @@
             border-radius: 10px;
             border: 2px solid #ffdeeb;
             font-size: 16px;
-            box-sizing: border-box; /* Fix width issues */
+            box-sizing: border-box;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
         }
 
         button {
@@ -85,10 +91,10 @@
             color: white;
             border: none;
             padding: 15px 30px;
-            font-size: 20px;
+            font-size: 18px;
             border-radius: 12px;
             cursor: pointer;
-            width: 100%;
+            flex: 1;
             font-family: inherit;
             transition: transform 0.1s;
             font-weight: bold;
@@ -98,21 +104,44 @@
             background-color: var(--brand-dark);
             transform: scale(1.02);
         }
+        
+        button.secondary {
+            background-color: #4ECDC4;
+        }
+        button.secondary:hover {
+            background-color: #3b9e96;
+        }
+
+        /* Stats Bar */
+        #stats-bar {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--brand-dark);
+            background: white;
+            padding: 10px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border: 2px dashed var(--brand-color);
+        }
 
         /* Display Area */
         .food-container {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 30px;
+            gap: 40px;
             margin-bottom: 50px;
         }
 
         .food-item-wrapper {
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
             animation: popIn 0.5s ease;
+            width: 220px; 
         }
 
         @keyframes popIn {
@@ -121,37 +150,94 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* The SVG Shapes */
-        .food-svg {
+        /* The Image Container */
+        .food-visual-box {
+            position: relative;
             width: 200px;
             height: 200px;
-            /* Rotate circles so slice 1 starts at top */
-            transform: rotate(-90deg);
-            filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.1));
+            margin-bottom: 10px;
+            cursor: pointer;
         }
-        
-        /* Specific fix for rectangle rotation */
-        .food-svg.rectangle-shape {
-            transform: rotate(0deg); /* Chocolate bars shouldn't rotate */
-            height: 120px; /* Make them look like bars */
-            width: 240px;
+
+        .food-visual-box.rect {
+            height: 120px; 
+            margin-top: 40px; 
+        }
+
+        /* Real Image Styling */
+        .real-food-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 50%; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .real-food-img.rect {
+            border-radius: 8px; 
+        }
+
+        /* The SVG Overlay */
+        .food-svg-overlay {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(-90deg); 
+            z-index: 2; 
+        }
+
+        .food-svg-overlay.rect {
+            transform: none;
         }
 
         .slice-path {
             stroke: #fff;
             stroke-width: 2;
-            transition: opacity 0.3s;
+            fill-opacity: 0.4; 
+            transition: all 0.2s ease;
         }
         
         .slice-path:hover {
-            opacity: 0.8;
+            fill-opacity: 0.7; 
+            transform: scale(1.02); /* Slight pop up */
+            transform-origin: center;
+        }
+
+        /* The "Eaten" State */
+        .slice-path.eaten {
+            fill: var(--bg-color) !important; /* Match background to hide */
+            fill-opacity: 1 !important; /* Opaque to cover the image */
+            stroke: transparent;
         }
 
         .item-label {
-            margin-top: 15px;
             font-weight: bold;
             font-size: 1.2em;
             color: var(--brand-dark);
+            margin-top: 10px;
+        }
+
+        /* Crunch Animation Text */
+        .crunch-text {
+            position: absolute;
+            color: var(--brand-dark);
+            font-weight: 900;
+            font-size: 1.5em;
+            pointer-events: none;
+            z-index: 10;
+            animation: floatUp 1s forwards;
+            text-shadow: 2px 2px 0 white;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
         }
 
         /* Number Line */
@@ -186,7 +272,7 @@
         }
 
         .tick {
-            width: 70px; /* Spacing */
+            width: 70px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -200,10 +286,39 @@
             background: #eee;
             border: 1px solid #ccc;
             margin-bottom: 10px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+        
+        /* Highlight on number line when eating */
+        .mini-visual.highlight {
+            transform: scale(1.3);
+            border-color: var(--brand-dark);
+            box-shadow: 0 0 10px var(--brand-color);
         }
 
         .mini-visual.circle { border-radius: 50%; }
         .mini-visual.rect { border-radius: 4px; height: 30px; width: 50px; }
+
+        .mini-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0.3; 
+        }
+        
+        .mini-overlay {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
 
         .tick-mark-line {
             width: 2px;
@@ -226,59 +341,76 @@
 </head>
 <body>
 
-    <h1>RRRJ Food Hub 🍔🍕🍉🍫</h1>
-    <div class="subtitle">Where Math is Delicious!</div>
+    <h1>RRRJ Food Hub 🍔🍕🍉🍫🎂</h1>
+    <div class="subtitle">Click a slice to eat it!</div>
 
     <div class="controls">
         <div class="input-row">
             <div class="input-group">
-                <label>What are we eating?</label>
+                <label>Menu</label>
                 <select id="foodType">
                     <option value="pizza">🍕 Pizza</option>
                     <option value="burger">🍔 Burger</option>
                     <option value="watermelon">🍉 Watermelon</option>
                     <option value="chocolate">🍫 Chocolate Bar</option>
+                    <option value="cake">🎂 Cake</option>
                 </select>
             </div>
             <div class="input-group">
-                <label>How many do we have?</label>
+                <label>Quantity</label>
                 <input type="number" id="numItems" value="1" min="1" max="5">
             </div>
             <div class="input-group">
-                <label>How many Friends?</label>
-                <input type="number" id="numFriends" value="4" min="1" max="12">
+                <label>Friends (Slices)</label>
+                <input type="number" id="numFriends" value="8" min="1" max="12">
             </div>
         </div>
-        <button onclick="serveFood()">Serve the Order!</button>
+        <div class="btn-group">
+            <button onclick="serveFood()">👩‍🍳 Serve Food</button>
+            <button class="secondary" onclick="resetEating()">🔄 Bring Food Back</button>
+        </div>
     </div>
 
-    <div id="summary" style="font-size:1.3em; margin-bottom:20px; font-weight:bold;"></div>
+    <div id="stats-bar">
+        Slices Eaten: <span id="eatenCount">0</span> / <span id="totalCount">0</span>
+    </div>
 
     <div class="food-container" id="foodDisplay"></div>
 
     <div class="number-line-section">
         <h3>📏 The Fraction Line</h3>
         <div class="number-line-scroll">
-            <div class="number-line" id="numberLine">
-                </div>
+            <div class="number-line" id="numberLine"></div>
         </div>
     </div>
 
     <script>
-        // A kid-friendly palette of distinct colors
+        const FOOD_IMAGES = {
+            pizza: "http://googleusercontent.com/image_collection/image_retrieval/13767198617156429805_0",
+            burger: "http://googleusercontent.com/image_collection/image_retrieval/4321221841346623076_0",
+            watermelon: "http://googleusercontent.com/image_collection/image_retrieval/12969337340328996729_0",
+            chocolate: "http://googleusercontent.com/image_collection/image_retrieval/9585013190876660788_0",
+            cake: "https://images.unsplash.com/photo-1578985545062-69928b1ea342?w=400&h=400&fit=crop"
+        };
+
         const RAINBOW_COLORS = [
-            "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", 
-            "#96CEB4", "#FFEEAD", "#D4A5A5", "#9B59B6",
-            "#3498DB", "#E67E22", "#2ECC71", "#F1C40F"
+            "#FF0000", "#FF7F00", "#FFFF00", "#00FF00", 
+            "#0000FF", "#4B0082", "#9400D3", "#FF1493",
+            "#00CED1", "#FFD700", "#ADFF2F", "#FF4500"
         ];
+
+        // Global state to track eating
+        let slicesEaten = 0;
+        let totalSlices = 0;
 
         function getFoodConfig(type) {
             switch(type) {
-                case 'pizza': return { shape: 'circle', bg: '#e6a15c' }; // Crust color
-                case 'burger': return { shape: 'circle', bg: '#D3A16A' }; // Bun color
-                case 'watermelon': return { shape: 'circle', bg: '#2E8B57' }; // Rind color
-                case 'chocolate': return { shape: 'rect', bg: '#5D4037' }; // Dark Chocolate
-                default: return { shape: 'circle', bg: '#ccc' };
+                case 'pizza': return { shape: 'circle', img: FOOD_IMAGES.pizza };
+                case 'burger': return { shape: 'circle', img: FOOD_IMAGES.burger };
+                case 'watermelon': return { shape: 'circle', img: FOOD_IMAGES.watermelon };
+                case 'chocolate': return { shape: 'rect', img: FOOD_IMAGES.chocolate };
+                case 'cake': return { shape: 'circle', img: FOOD_IMAGES.cake };
+                default: return { shape: 'circle', img: '' };
             }
         }
 
@@ -289,55 +421,65 @@
             
             const display = document.getElementById('foodDisplay');
             const lineContainer = document.getElementById('numberLine');
-            const summary = document.getElementById('summary');
-
-            // Reset
+            
+            // Reset State
             display.innerHTML = '';
             lineContainer.innerHTML = '<div class="axis"></div>';
+            slicesEaten = 0;
+            totalSlices = count * friends;
+            updateStats();
 
-            // Validation
             if(count < 1 || friends < 1) {
                 alert("We need at least 1 item and 1 friend!");
                 return;
             }
 
-            summary.innerHTML = `Dividing <span style="color:#c92a2a">${count} ${type}(s)</span> into <span style="color:#c92a2a">${friends} equal parts</span>.`;
-
             const config = getFoodConfig(type);
 
-            // 1. GENERATE MAIN FOOD ITEMS
             for(let i = 0; i < count; i++) {
                 createFoodItem(i + 1, type, friends, display, config);
             }
 
-            // 2. GENERATE NUMBER LINE
             createNumberLine(count, friends, type, lineContainer, config);
+        }
+
+        function resetEating() {
+            // Remove 'eaten' class from all paths
+            const allSlices = document.querySelectorAll('.slice-path');
+            allSlices.forEach(slice => {
+                slice.classList.remove('eaten');
+            });
+            slicesEaten = 0;
+            updateStats();
         }
 
         function createFoodItem(index, type, parts, container, config) {
             const wrapper = document.createElement('div');
             wrapper.className = 'food-item-wrapper';
 
+            const visualBox = document.createElement('div');
+            visualBox.className = 'food-visual-box ' + (config.shape === 'rect' ? 'rect' : '');
+
+            const img = document.createElement('img');
+            img.src = config.img;
+            img.className = 'real-food-img ' + (config.shape === 'rect' ? 'rect' : '');
+            visualBox.appendChild(img);
+
             const svgNS = "http://www.w3.org/2000/svg";
             const svg = document.createElementNS(svgNS, "svg");
             
-            // Adjust coordinate system based on shape
             if(config.shape === 'rect') {
-                svg.setAttribute("viewBox", "0 0 200 100");
-                svg.setAttribute("class", "food-svg rectangle-shape");
+                svg.setAttribute("viewBox", "0 0 200 120"); 
+                svg.setAttribute("class", "food-svg-overlay rect");
+                drawRectParts(svg, parts, svgNS, 200, 120);
             } else {
                 svg.setAttribute("viewBox", "0 0 100 100");
-                svg.setAttribute("class", "food-svg");
-            }
-
-            // Draw based on shape
-            if(config.shape === 'circle') {
+                svg.setAttribute("class", "food-svg-overlay");
                 drawCircleParts(svg, parts, svgNS);
-            } else {
-                drawRectParts(svg, parts, svgNS);
             }
 
-            wrapper.appendChild(svg);
+            visualBox.appendChild(svg);
+            wrapper.appendChild(visualBox);
             
             const label = document.createElement('div');
             label.className = 'item-label';
@@ -347,10 +489,56 @@
             container.appendChild(wrapper);
         }
 
-        function drawCircleParts(svg, parts, ns) {
-            const cx = 50, cy = 50, r = 48;
+        // Helper to handle click
+        function setupSliceClick(path, cx, cy) {
+            path.style.cursor = "pointer";
+            path.onclick = function(e) {
+                if(!this.classList.contains('eaten')) {
+                    this.classList.add('eaten');
+                    slicesEaten++;
+                    updateStats();
+                    showCrunchEffect(e.pageX, e.pageY);
+                    
+                    // Highlight number line interaction
+                    highlightNumberLine(slicesEaten);
+                }
+            };
+        }
+
+        function showCrunchEffect(x, y) {
+            const crunch = document.createElement('div');
+            crunch.innerText = "CRUNCH!";
+            crunch.className = 'crunch-text';
+            crunch.style.left = (x - 40) + 'px';
+            crunch.style.top = (y - 40) + 'px';
+            document.body.appendChild(crunch);
             
-            // If only 1 part, draw a full circle
+            setTimeout(() => {
+                crunch.remove();
+            }, 1000);
+        }
+
+        function updateStats() {
+            document.getElementById('eatenCount').innerText = slicesEaten;
+            document.getElementById('totalCount').innerText = totalSlices;
+            
+            const eatenSpan = document.getElementById('eatenCount');
+            eatenSpan.style.color = slicesEaten === totalSlices ? '#2ECC71' : '#c92a2a';
+        }
+        
+        function highlightNumberLine(num) {
+            const ticks = document.querySelectorAll('.mini-visual');
+            if(ticks[num]) {
+                ticks[num].classList.add('highlight');
+                setTimeout(() => {
+                    ticks[num].classList.remove('highlight');
+                }, 500);
+            }
+        }
+
+        function drawCircleParts(svg, parts, ns) {
+            const cx = 50, cy = 50, r = 50; 
+            
             if(parts === 1) {
                 const circle = document.createElementNS(ns, "circle");
                 circle.setAttribute("cx", cx);
@@ -358,6 +546,7 @@
                 circle.setAttribute("r", r);
                 circle.setAttribute("fill", RAINBOW_COLORS[0]);
                 circle.setAttribute("class", "slice-path");
+                setupSliceClick(circle, cx, cy);
                 svg.appendChild(circle);
                 return;
             }
@@ -366,29 +555,23 @@
                 const startAngle = (i * 360) / parts;
                 const endAngle = ((i+1) * 360) / parts;
                 
-                // Convert polar to cartesian
-                // Math.PI/180 converts degrees to radians
                 const x1 = cx + r * Math.cos(Math.PI * startAngle / 180);
                 const y1 = cy + r * Math.sin(Math.PI * startAngle / 180);
                 const x2 = cx + r * Math.cos(Math.PI * endAngle / 180);
                 const y2 = cy + r * Math.sin(Math.PI * endAngle / 180);
 
-                // SVG Path: Move to Center -> Line to Edge -> Arc to next Edge -> Close
                 const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`;
                 
                 const path = document.createElementNS(ns, "path");
                 path.setAttribute("d", d);
-                // Cycle through colors
                 path.setAttribute("fill", RAINBOW_COLORS[i % RAINBOW_COLORS.length]);
                 path.setAttribute("class", "slice-path");
+                setupSliceClick(path, cx, cy); // Add click event
                 svg.appendChild(path);
             }
         }
 
-        function drawRectParts(svg, parts, ns) {
-            // Box is 200 wide, 100 high
-            const width = 200;
-            const height = 100;
+        function drawRectParts(svg, parts, ns, width, height) {
             const partWidth = width / parts;
 
             for(let i=0; i<parts; i++) {
@@ -401,6 +584,7 @@
                 rect.setAttribute("stroke", "white");
                 rect.setAttribute("stroke-width", "2");
                 rect.setAttribute("class", "slice-path");
+                setupSliceClick(rect, 0, 0); // Add click event
                 svg.appendChild(rect);
             }
         }
@@ -412,40 +596,38 @@
                 const tick = document.createElement('div');
                 tick.className = 'tick';
 
-                // 1. Mini Visual
                 const visual = document.createElement('div');
                 visual.className = 'mini-visual';
-                
-                // Shape class
                 if(config.shape === 'rect') visual.classList.add('rect');
                 else visual.classList.add('circle');
 
-                // Fill Logic (Cumulative Gradient)
+                const img = document.createElement('img');
+                img.src = config.img;
+                visual.appendChild(img);
+
+                const overlay = document.createElement('div');
+                overlay.className = 'mini-overlay';
+
                 const percent = (i % partsPerItem) / partsPerItem * 100;
                 
-                // Colors for gradient (Completed vs Empty)
-                const filledColor = RAINBOW_COLORS[0]; // Simplification for small icons: use primary color
-                const emptyColor = '#eee';
+                const filledColor = 'rgba(255, 107, 107, 0.8)'; 
+                const emptyColor = 'transparent';
 
                 if(i === 0) {
-                    visual.style.background = emptyColor;
+                    overlay.style.background = emptyColor;
                 } else if(i > 0 && i % partsPerItem === 0) {
-                    // Whole number reached (Full)
-                    visual.style.background = filledColor;
+                    overlay.style.background = filledColor;
                 } else {
-                    // Fraction
                     if(config.shape === 'rect') {
-                        // Linear gradient for bars
-                        visual.style.background = `linear-gradient(to right, ${filledColor} ${percent}%, ${emptyColor} ${percent}%)`;
+                        overlay.style.background = `linear-gradient(to right, ${filledColor} ${percent}%, ${emptyColor} ${percent}%)`;
                     } else {
-                        // Conic gradient for circles
-                        visual.style.background = `conic-gradient(${filledColor} 0% ${percent}%, ${emptyColor} ${percent}% 100%)`;
+                        overlay.style.background = `conic-gradient(${filledColor} 0% ${percent}%, ${emptyColor} ${percent}% 100%)`;
                     }
                 }
                 
+                visual.appendChild(overlay);
                 tick.appendChild(visual);
 
-                // 2. Line
                 const line = document.createElement('div');
                 line.className = 'tick-mark-line';
                 if(i % partsPerItem === 0) {
@@ -454,7 +636,6 @@
                 }
                 tick.appendChild(line);
 
-                // 3. Label
                 const label = document.createElement('div');
                 label.className = 'tick-label';
                 
@@ -470,7 +651,6 @@
             }
         }
 
-        // Run on load
         window.onload = serveFood;
     </script>
 </body>
